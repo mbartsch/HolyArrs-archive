@@ -1,7 +1,7 @@
 {
   "id": "archive",
   "name": "Internet Archive Music",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "mbartsch",
   "description": "Search and download music albums from Internet Archive.",
   "long_description": "Find albums from Internet Archive audio items marked public domain or Creative Commons. Optionally include recordings with an unlisted license.",

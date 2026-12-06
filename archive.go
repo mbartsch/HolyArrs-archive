@@ -65,6 +65,8 @@ func validFilename(name string) bool {
 type metadata struct {
 	Metadata struct {
 		Title            string
+		Creator          json.RawMessage `json:"creator"`
+		Date             string          `json:"date"`
 		MediaType        string          `json:"mediatype"`
 		License          string          `json:"licenseurl"`
 		Rights           string          `json:"rights"`
@@ -110,7 +112,7 @@ func (m metadata) tracks(id string, includeUnlisted bool) []recording {
 		}
 		licenseURL = "https://creativecommons.org" + license.Path
 	}
-	albumTitle := strings.TrimSpace(m.Metadata.Title)
+	albumTitle := releaseName(firstText(m.Metadata.Creator), strings.TrimSpace(m.Metadata.Title), m.Metadata.Date)
 	if albumTitle == "" {
 		albumTitle = id
 	}
@@ -356,4 +358,43 @@ func (a archiveClient) search(ctx context.Context, q url.Values) ([]recording, e
 		}
 	}
 	return all, nil
+}
+
+// firstText reads a metadata field that Archive.org sends as a string or a list.
+func firstText(raw json.RawMessage) string {
+	var one string
+	if json.Unmarshal(raw, &one) == nil {
+		return strings.TrimSpace(one)
+	}
+	var many []string
+	if json.Unmarshal(raw, &many) == nil && len(many) > 0 {
+		return strings.TrimSpace(many[0])
+	}
+	return ""
+}
+
+// releaseName names a release "Artist - Album (Year)", the order music
+// Sources use, whatever order the uploader wrote the item title in.
+func releaseName(artist, title, date string) string {
+	artist, title, date = strings.Join(strings.Fields(artist), " "), strings.Join(strings.Fields(title), " "), strings.TrimSpace(date)
+	if artist != "" && title != "" {
+		// Uploaders separate the credit with hyphens, dashes, colons or "by".
+		for _, sep := range []string{" - ", " – ", " — ", ": "} {
+			if n := len(artist) + len(sep); len(title) > n && strings.EqualFold(title[:n], artist+sep) {
+				title = strings.TrimSpace(title[n:])
+				break
+			}
+		}
+		for _, sep := range []string{" - ", " – ", " — ", " by "} {
+			if n := len(artist) + len(sep); len(title) > n && strings.EqualFold(title[len(title)-n:], sep+artist) {
+				title = strings.TrimSpace(title[:len(title)-n])
+				break
+			}
+		}
+		title = artist + " - " + title
+	}
+	if title != "" && len(date) >= 4 && yearPattern.MatchString(date[:4]) && !strings.Contains(title, date[:4]) {
+		title += " (" + date[:4] + ")"
+	}
+	return title
 }
