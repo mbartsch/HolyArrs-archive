@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"net/url"
+	"path"
 	"strings"
 )
 
@@ -62,9 +63,9 @@ func (p *plugin) release(ctx context.Context, j hookJob) (any, error) {
 		return nil, err
 	}
 	type release struct {
-		id, title, license string
-		size               int64
-		files              int
+		id, title, license, format string
+		size                       int64
+		files                      int
 	}
 	releases := []release{}
 	byID := map[string]int{}
@@ -77,9 +78,16 @@ func (p *plugin) release(ctx context.Context, j hookJob) (any, error) {
 		}
 		releases[index].size += record.size
 		releases[index].files++
+		// The name carries the lowest format in the item, so quality rules never overrate it.
+		if ext := strings.ToLower(path.Ext(record.Name)); releases[index].format == "" || formatRank[ext] < formatRank[releases[index].format] {
+			releases[index].format = ext
+		}
 	}
 	items := make([]rssItem, 0, len(releases))
 	for _, record := range releases {
+		if record.format != "" {
+			record.title += " [" + strings.ToUpper(strings.TrimPrefix(record.format, ".")) + "]"
+		}
 		descriptor := track{ID: record.id}
 		body, _ := json.Marshal(descriptor)
 		link := "plugin://" + pluginID + "/get/" + base64.RawURLEncoding.EncodeToString(body)
