@@ -42,3 +42,18 @@ func TestFirstText(t *testing.T) {
 		}
 	}
 }
+
+func TestReleaseNameCatalogTag(t *testing.T) {
+	for _, c := range []struct{ artist, title, date, want string }{
+		{"Aydio", "[DWK031] Deltitnu", "2009", "Aydio - Deltitnu (2009)"},
+		{"Dumbo Gets Mad", "Dumbo Gets Mad - Eclectic Prawn [BadPanda49]", "", "Dumbo Gets Mad - Eclectic Prawn"},
+		{"Various Artists", "[MIXG032] Various Artists - Retrovision", "2013", "Various Artists - Retrovision (2013)"},
+		{"Zero Call", "[STQK011] A Struggle Between Right or Wrong", "2012", "Zero Call - A Struggle Between Right or Wrong (2012)"},
+		{"Band", "[Live]", "", "Band - [Live]"},
+		{"Band", "Album [2CD] [Remaster]", "", "Band - Album [2CD]"},
+	} {
+		if got := releaseName(c.artist, c.title, c.date); got != c.want {
+			t.Errorf("releaseName(%q,%q) = %q, want %q", c.artist, c.title, got, c.want)
+		}
+	}
+}

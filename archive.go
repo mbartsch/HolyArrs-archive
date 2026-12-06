@@ -24,6 +24,7 @@ const maxTrackSize = 512 << 20
 var itemID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$`)
 var yearPattern = regexp.MustCompile(`^[0-9]{4}$`)
 var licensePattern = regexp.MustCompile(`^/(?:publicdomain/(?:zero|mark)/1\.0|licenses/(?:by|by-sa|by-nd|by-nc|by-nc-sa|by-nc-nd)/(?:1\.0|2\.0|2\.5|3\.0|4\.0))/?$`)
+var catalogTag = regexp.MustCompile(`^\[[^\]]*\]\s*|\s*\[[^\]]*\]$`)
 var formatRank = map[string]int{".flac": 5, ".wav": 4, ".m4a": 3, ".mp3": 2, ".ogg": 1}
 
 type track struct {
@@ -377,6 +378,11 @@ func firstText(raw json.RawMessage) string {
 // Sources use, whatever order the uploader wrote the item title in.
 func releaseName(artist, title, date string) string {
 	artist, title, date = strings.Join(strings.Fields(artist), " "), strings.Join(strings.Fields(title), " "), strings.TrimSpace(date)
+	// Netlabels wrap their catalogue number in brackets ("[DWK031] Album", "Album [BadPanda49]").
+	// Left in, it becomes part of the album and the album never matches.
+	if t := strings.TrimSpace(catalogTag.ReplaceAllString(title, "")); t != "" {
+		title = t
+	}
 	if artist != "" && title != "" {
 		// Uploaders separate the credit with hyphens, dashes, colons or "by".
 		for _, sep := range []string{" - ", " – ", " — ", ": "} {
