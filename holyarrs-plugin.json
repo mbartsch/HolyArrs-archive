@@ -12,7 +12,7 @@
     "Search for music and select an album to download its eligible tracks together.",
     "To include tracks without a listed license, turn on Include recordings with an unlisted license in plugin settings."
   ],
-  "whats_new": "First release. Search Internet Archive for music and download each item's eligible tracks together.",
+  "whats_new": "Results are now named Artist - Album (Year) [Format], so HolyArrs recognises the artist.",
   "category": "Downloads",
   "developers": ["mbartsch"],
   "licence": "AGPL-3.0-only",
